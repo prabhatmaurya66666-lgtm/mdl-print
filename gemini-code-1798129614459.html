@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MDL Print Admin Panel — Secure Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0B1F3A;
+      --navy-light: #153156;
+      --gold: #D4AF37;
+      --bg: #F3F6FA;
+      --surface: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --green: #16A34A;
+      --red: #DC2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(135deg, #071528, var(--navy)); }
+    .login-card { background: var(--surface); width: 100%; max-width: 390px; padding: 28px 24px; border-radius: 18px; border-top: 4px solid var(--gold); box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+    .login-card h1 { font-size: 1.25rem; color: var(--navy); margin-bottom: 4px; }
+    .login-card p { font-size: 0.82rem; color: var(--muted); margin-bottom: 18px; }
+
+    .topbar { background: var(--navy); color: #fff; padding: 14px 18px; border-bottom: 3px solid var(--gold); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .topbar h1 { font-size: 1.05rem; font-weight: 800; }
+    .topbar-actions { display: flex; gap: 8px; }
+
+    .container { max-width: 1080px; margin: 18px auto 0; padding: 0 14px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--gold); border-radius: 12px; padding: 14px 16px; }
+    .stat-card .label { font-size: 0.74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .stat-card .val { font-size: 1.35rem; font-weight: 800; color: var(--navy); margin-top: 4px; }
+    .stat-card.profit .val { color: var(--green); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn { padding: 9px 16px; border: 1px solid var(--border); background: var(--surface); border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+    .tab-btn.active { background: var(--navy); color: var(--gold); border-color: var(--navy); }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+    .card h2 { font-size: 1rem; margin-bottom: 12px; color: var(--navy); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 5px; }
+    .input, .select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 0.9rem; font-family: inherit; }
+    .input:focus { outline: none; border-color: var(--gold); }
+
+    .img-upload-box {
+      border: 1.5px dashed var(--gold);
+      border-radius: 12px;
+      padding: 12px;
+      background: #F8FAFC;
+      text-align: center;
+    }
+    .img-preview {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      margin: 8px auto;
+      display: block;
+    }
+    .img-preview.round { border-radius: 50%; object-fit: cover; }
+
+    .btn { padding: 9px 14px; border: none; border-radius: 9px; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
+    .btn-primary { background: var(--navy); color: var(--gold); }
+    .btn-gold { background: var(--gold); color: var(--navy); }
+    .btn-danger { background: #FEE2E2; color: var(--red); }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 720px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #F8FAFC; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+    .msg { font-size: 0.82rem; margin-top: 8px; font-weight: 600; }
+    .msg.err { color: var(--red); }
+    .msg.ok { color: var(--green); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h1>MDL Print Admin</h1>
+      <p>Sirf Maurya Digital Library owner ke liye secure login.</p>
+      <div class="field">
+        <label>Admin Email</label>
+        <input type="email" id="loginEmail" class="input" placeholder="admin@gmail.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="loginPass" class="input" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-primary" style="width:100%; padding:11px;" id="loginBtn">Login to Dashboard</button>
+      <div id="loginMsg" class="msg err"></div>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <h1>Maurya Digital Library — Print Admin</h1>
+      <div class="topbar-actions">
+        <button class="btn btn-gold btn-sm" id="exportCsvBtn">Export CSV</button>
+        <button class="btn btn-danger btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="stats">
+        <div class="stat-card"><div class="label">Total Orders</div><div class="val" id="statOrders">0</div></div>
+        <div class="stat-card"><div class="label">Total Revenue</div><div class="val" id="statRevenue">₹0</div></div>
+        <div class="stat-card profit"><div class="label">Estimated Net Profit</div><div class="val" id="statProfit">₹0</div></div>
+        <div class="stat-card"><div class="label">Pending Orders</div><div class="val" id="statPending">0</div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="ordersTab">Orders &amp; Profit</button>
+        <button class="tab-btn" data-tab="settingsTab">Rates, Images, UPI &amp; WhatsApp</button>
+      </div>
+
+      <section id="ordersTab" class="card">
+        <h2>All Print Orders</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID / Date</th>
+                <th>Student</th>
+                <th>Specs</th>
+                <th>Bill</th>
+                <th>Profit</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody">
+              <tr><td colspan="7" style="text-align:center;color:#64748B;">Loading orders...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="settingsTab" class="card hidden">
+        <h2>Branding Images (Yahan se Logo &amp; Location QR Change Karein)</h2>
+        <div class="grid-2" style="margin-bottom:18px;">
+          <div class="img-upload-box">
+            <label style="font-size:0.82rem;font-weight:700;">Library Logo (Circular)</label>
+            <img id="logoPreview" class="img-preview round" src="logo.jpeg" alt="Logo Preview" onerror="this.style.visibility='hidden'" />
+            <input type="file" id="logoFileInput" accept="image/*" class="input" style="font-size:0.78rem;padding:6px;" />
+            <button type="button" class="btn btn-danger btn-sm" id="clearLogoBtn" style="margin-top:6px;">Remove Saved Logo</button>
+          </div>
+          <div class="img-upload-box">
+            <label style="font-size:0.82rem;font-weight:700;">Location QR Code</label>
+            <img id="locationPreview" class="img-preview" src="location-qr.jpeg" alt="Location QR Preview" onerror="this.style.visibility='hidden'" />
+            <input type="file" id="locationFileInput" accept="image/*" class="input" style="font-size:0.78rem;padding:6px;" />
+            <button type="button" class="btn btn-danger btn-sm" id="clearLocationBtn" style="margin-top:6px;">Remove Saved QR</button>
+          </div>
+        </div>
+
+        <h2>Rates, UPI &amp; WhatsApp Settings</h2>
+        <div class="grid-2">
+          <div class="field"><label>WhatsApp Number (91 + 10 digits)</label><input type="text" id="cfgWhatsapp" class="input" placeholder="919876543210" /></div>
+          <div class="field"><label>UPI ID</label><input type="text" id="cfgUpi" class="input" placeholder="yourupi@ybl" /></div>
+          <div class="field"><label>Double-Sided ≤100 pgs (₹/page)</label><input type="number" step="0.05" id="cfgD1" class="input" /></div>
+          <div class="field"><label>Double-Sided 101–999 pgs (₹/page)</label><input type="number" step="0.05" id="cfgD2" class="input" /></div>
+          <div class="field"><label>Double-Sided 1000+ pgs (₹/page)</label><input type="number" step="0.05" id="cfgD3" class="input" /></div>
+          <div class="field"><label>Single-Sided (₹/sheet)</label><input type="number" step="0.05" id="cfgSingle" class="input" /></div>
+          <div class="field"><label>Color Print (₹/page)</label><input type="number" step="0.1" id="cfgColor" class="input" /></div>
+          <div class="field"><label>Spiral ≤200 pgs (₹)</label><input type="number" id="cfgSpiralLow" class="input" /></div>
+          <div class="field"><label>Spiral 200+ pgs (₹)</label><input type="number" id="cfgSpiralHigh" class="input" /></div>
+          <div class="field"><label>Local Delivery Fee (₹)</label><input type="number" id="cfgLocal" class="input" /></div>
+          <div class="field"><label>Courier Fee (₹)</label><input type="number" id="cfgCourier" class="input" /></div>
+          <div class="field"><label>Your Actual Cost per B&amp;W Page (₹)</label><input type="number" step="0.01" id="cfgCostBw" class="input" value="0.30" /></div>
+          <div class="field"><label>Your Actual Cost per Color Page (₹)</label><input type="number" step="0.05" id="cfgCostColor" class="input" value="1.50" /></div>
+          <div class="field"><label>Your Actual Spiral Cost (₹/copy)</label><input type="number" step="1" id="cfgCostSpiral" class="input" value="10" /></div>
+        </div>
+        <button class="btn btn-primary" id="saveCfgBtn">Save Settings</button>
+        <div id="cfgMsg" class="msg"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBdQXXdr6rkvUy6n1Rxfd_JCsgU1JewEWA",
+      authDomain: "ghar-kheti-app.firebaseapp.com",
+      projectId: "ghar-kheti-app",
+      storageBucket: "ghar-kheti-app.firebasestorage.app",
+      messagingSenderId: "698451327320",
+      appId: "1:698451327320:web:5ba0cb249ff1bbb8638d2d",
+      measurementId: "G-58W96B9V1L"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let allOrders = [];
+    let currentCfg = { costBw: 0.30, costColor: 1.50, costSpiral: 10 };
+    let pendingLogoData = undefined;
+    let pendingLocationData = undefined;
+
+    function compressImageToDataUrl(file, maxSize, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width, h = img.height;
+            if (w > h && w > maxSize) { h = Math.round((h * maxSize) / w); w = maxSize; }
+            else if (h >= w && h > maxSize) { w = Math.round((w * maxSize) / h); h = maxSize; }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('logoFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        pendingLogoData = await compressImageToDataUrl(file, 360, 0.82);
+        const prev = document.getElementById('logoPreview');
+        prev.src = pendingLogoData;
+        prev.style.visibility = 'visible';
+      } catch (err) {
+        alert('Logo read karne mein error: ' + err.message);
+      }
+    });
+
+    document.getElementById('locationFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        pendingLocationData = await compressImageToDataUrl(file, 480, 0.85);
+        const prev = document.getElementById('locationPreview');
+        prev.src = pendingLocationData;
+        prev.style.visibility = 'visible';
+      } catch (err) {
+        alert('QR image read karne mein error: ' + err.message);
+      }
+    });
+
+    document.getElementById('clearLogoBtn').addEventListener('click', () => {
+      pendingLogoData = null;
+      document.getElementById('logoPreview').src = 'logo.jpeg';
+      document.getElementById('logoFileInput').value = '';
+    });
+
+    document.getElementById('clearLocationBtn').addEventListener('click', () => {
+      pendingLocationData = null;
+      document.getElementById('locationPreview').src = 'location-qr.jpeg';
+      document.getElementById('locationFileInput').value = '';
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('ordersTab').classList.toggle('hidden', btn.dataset.tab !== 'ordersTab');
+        document.getElementById('settingsTab').classList.toggle('hidden', btn.dataset.tab !== 'settingsTab');
+      });
+    });
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const msg = document.getElementById('loginMsg');
+      const btn = document.getElementById('loginBtn');
+      msg.textContent = '';
+
+      if (!email || !pass) {
+        msg.textContent = 'Email aur password dono daalein.';
+        return;
+      }
+      if (typeof firebase === 'undefined') {
+        msg.textContent = 'Firebase load nahi hua! Internet check karein ya Chrome / live link par kholein.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Logging in...';
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (e) {
+        msg.textContent = 'Error: ' + (e.code || e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Login to Dashboard';
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => auth.signOut());
+
+    auth.onAuthStateChanged(user => {
+      document.getElementById('loginView').classList.toggle('hidden', !!user);
+      document.getElementById('appView').classList.toggle('hidden', !user);
+      if (user) {
+        loadSettings();
+        listenOrders();
+      }
+    });
+
+    async function loadSettings() {
+      try {
+        const doc = await db.collection('mdl_print_config').doc('main').get();
+        if (!doc.exists) return;
+        const d = doc.data();
+        currentCfg = { ...currentCfg, ...d };
+        document.getElementById('cfgWhatsapp').value = d.whatsapp || '';
+        document.getElementById('cfgUpi').value = d.upi || '';
+        document.getElementById('cfgD1').value = d.double1 ?? 1.00;
+        document.getElementById('cfgD2').value = d.double2 ?? 0.60;
+        document.getElementById('cfgD3').value = d.double3 ?? 0.50;
+        document.getElementById('cfgSingle').value = d.single ?? 1.35;
+        document.getElementById('cfgColor').value = d.color ?? 4.00;
+        document.getElementById('cfgSpiralLow').value = d.spiralLow ?? 20;
+        document.getElementById('cfgSpiralHigh').value = d.spiralHigh ?? 30;
+        document.getElementById('cfgLocal').value = d.localFee ?? 30;
+        document.getElementById('cfgCourier').value = d.courierFee ?? 60;
+        document.getElementById('cfgCostBw').value = d.costBw ?? 0.30;
+        document.getElementById('cfgCostColor').value = d.costColor ?? 1.50;
+        document.getElementById('cfgCostSpiral').value = d.costSpiral ?? 10;
+
+        if (d.logoData) {
+          const lp = document.getElementById('logoPreview');
+          lp.src = d.logoData;
+          lp.style.visibility = 'visible';
+        }
+        if (d.locationQrData) {
+          const qp = document.getElementById('locationPreview');
+          qp.src = d.locationQrData;
+          qp.style.visibility = 'visible';
+        }
+      } catch (e) {
+        console.warn('Settings load failed:', e);
+      }
+    }
+
+    document.getElementById('saveCfgBtn').addEventListener('click', async () => {
+      const msg = document.getElementById('cfgMsg');
+      msg.className = 'msg';
+      msg.textContent = 'Saving...';
+      try {
+        const data = {
+          whatsapp: document.getElementById('cfgWhatsapp').value.trim(),
+          upi: document.getElementById('cfgUpi').value.trim(),
+          double1: parseFloat(document.getElementById('cfgD1').value) || 1.00,
+          double2: parseFloat(document.getElementById('cfgD2').value) || 0.60,
+          double3: parseFloat(document.getElementById('cfgD3').value) || 0.50,
+          single: parseFloat(document.getElementById('cfgSingle').value) || 1.35,
+          color: parseFloat(document.getElementById('cfgColor').value) || 4.00,
+          spiralLow: parseFloat(document.getElementById('cfgSpiralLow').value) || 20,
+          spiralHigh: parseFloat(document.getElementById('cfgSpiralHigh').value) || 30,
+          localFee: parseFloat(document.getElementById('cfgLocal').value) || 30,
+          courierFee: parseFloat(document.getElementById('cfgCourier').value) || 60,
+          costBw: parseFloat(document.getElementById('cfgCostBw').value) || 0.30,
+          costColor: parseFloat(document.getElementById('cfgCostColor').value) || 1.50,
+          costSpiral: parseFloat(document.getElementById('cfgCostSpiral').value) || 10,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        if (pendingLogoData !== undefined) data.logoData = pendingLogoData;
+        if (pendingLocationData !== undefined) data.locationQrData = pendingLocationData;
+
+        await db.collection('mdl_print_config').doc('main').set(data, { merge: true });
+        currentCfg = { ...currentCfg, ...data };
+        pendingLogoData = undefined;
+        pendingLocationData = undefined;
+        msg.className = 'msg ok';
+        msg.textContent = 'Saved! Rates aur Images student site par turant update ho gaye.';
+        renderOrders();
+      } catch (e) {
+        msg.className = 'msg err';
+        msg.textContent = e.message;
+      }
+    });
+
+    function listenOrders() {
+      db.collection('mdl_print_orders')
+        .orderBy('createdAt', 'desc')
+        .onSnapshot(snap => {
+          allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderOrders();
+        }, err => {
+          console.warn('Orders listen failed:', err);
+        });
+    }
+
+    function calcOrderProfit(o) {
+      const pageCost = (o.colorMode === 'color' ? currentCfg.costColor : currentCfg.costBw);
+      const printActual = (o.pages || 0) * (o.copies || 1) * pageCost;
+      const spiralActual = (o.binding === 'spiral' ? currentCfg.costSpiral * (o.copies || 1) : 0);
+      const revenueNoDelivery = (o.printingCost || 0) + (o.bindingCost || 0);
+      return revenueNoDelivery - (printActual + spiralActual);
+    }
+
+    function renderOrders() {
+      let totalRev = 0, totalProfit = 0, pendingCount = 0;
+      const body = document.getElementById('ordersBody');
+
+      if (!allOrders.length) {
+        body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748B;">Abhi koi order nahi aaya hai.</td></tr>';
+      } else {
+        body.innerHTML = allOrders.map(o => {
+          const p = calcOrderProfit(o);
+          totalRev += (o.grandTotal || 0);
+          totalProfit += p;
+          if ((o.status || 'Pending') === 'Pending') pendingCount++;
+
+          return `
+            <tr>
+              <td><strong>${o.orderId || o.id}</strong><br><small>${o.date || ''}</small></td>
+              <td>${o.customerName || ''}<br><small>${o.customerPhone || ''}</small></td>
+              <td>${o.pages} pgs × ${o.copies}<br><small>${o.printTypeLabel || ''} | ${o.colorLabel || ''} | ${o.binding === 'spiral' ? 'Spiral' : 'No Bind'}</small></td>
+              <td><strong>₹${Number(o.grandTotal || 0).toFixed(2)}</strong></td>
+              <td style="color:var(--green);font-weight:700;">₹${p.toFixed(0)}</td>
+              <td>
+                <select class="select" style="padding:4px 6px;font-size:0.75rem;" onchange="updateStatus('${o.id}', this.value)">
+                  <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
+                  <option value="Printing" ${o.status==='Printing'?'selected':''}>Printing</option>
+                  <option value="Completed" ${o.status==='Completed'?'selected':''}>Completed</option>
+                </select>
+              </td>
+              <td><button class="btn btn-danger btn-sm" onclick="deleteOrder('${o.id}')">Del</button></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('statOrders').textContent = allOrders.length;
+      document.getElementById('statRevenue').textContent = '₹' + totalRev.toFixed(0);
+      document.getElementById('statProfit').textContent = '₹' + totalProfit.toFixed(0);
+      document.getElementById('statPending').textContent = pendingCount;
+    }
+
+    window.updateStatus = async (docId, status) => {
+      await db.collection('mdl_print_orders').doc(docId).update({ status });
+    };
+
+    window.deleteOrder = async (docId) => {
+      if (confirm('Is order ko delete karna hai?')) {
+        await db.collection('mdl_print_orders').doc(docId).delete();
+      }
+    };
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const headers = ['OrderID','Date','Name','Phone','Pages','Copies','PrintType','Color','Binding','Delivery','TotalBill','EstProfit','Status'];
+      const rows = allOrders.map(o => [
+        o.orderId, o.date, `"${(o.customerName||'').replace(/"/g,'""')}"`, o.customerPhone,
+        o.pages, o.copies, o.printTypeLabel, o.colorLabel, o.binding, o.delivery,
+        o.grandTotal, calcOrderProfit(o).toFixed(2), o.status || 'Pending'
+      ]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `MDL_Print_Orders.csv`;
+      a.click();
+    });
+  </script>
+</body>
+</html>
